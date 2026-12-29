@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>小红书投资宝妈 · 热点题材热度追踪</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+<style>
+:root{--bg:#f4f6fb;--card:#ffffff;--ink:#1e293b;--muted:#64748b;--line:#e2e8f0;--accent:#4f46e5;--accent2:#d4a017;}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);line-height:1.6}
+header{background:linear-gradient(135deg,#1e1b4b,#312e81 60%,#4338ca);color:#fff;padding:36px 24px 28px}
+.wrap{max-width:1080px;margin:0 auto}
+header h1{font-size:26px;font-weight:700;letter-spacing:.5px}
+header p{color:#c7d2fe;font-size:13.5px;margin-top:6px}
+.badge{display:inline-block;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:3px 12px;font-size:12px;margin-top:12px;margin-right:8px}
+main{max-width:1080px;margin:0 auto;padding:24px 16px 60px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin-top:-46px}
+.kpi{background:var(--card);border-radius:14px;padding:16px 18px;box-shadow:0 6px 24px rgba(30,27,75,.10);border:1px solid var(--line)}
+.kpi .tag{font-size:12px;color:var(--muted)}
+.kpi .name{font-size:16.5px;font-weight:700;margin-top:2px}
+.kpi .heat{font-size:13px;margin-top:4px;color:#b45309;letter-spacing:1px}
+.kpi .rank{font-size:30px;font-weight:800;color:var(--accent);line-height:1.1}
+.kpi .rank small{font-size:12px;color:var(--muted);font-weight:400}
+.kpi .drv{font-size:12px;color:var(--muted);margin-top:6px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+section{margin-top:34px}
+h2{font-size:18px;font-weight:700;display:flex;align-items:center;gap:10px}
+h2 .no{background:var(--accent);color:#fff;border-radius:8px;font-size:12.5px;padding:2px 9px}
+.sub{color:var(--muted);font-size:13px;margin:4px 0 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:0 2px 10px rgba(30,27,75,.05)}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th{background:#f1f5f9;text-align:left;padding:8px 10px;font-size:12.5px;color:#475569;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:9px 10px;border-bottom:1px solid #f1f5f9;vertical-align:top}
+tr:hover td{background:#f8fafc}
+.heatcell{color:#b45309;white-space:nowrap;font-size:12.5px}
+.ranktag{display:inline-block;min-width:26px;text-align:center;font-weight:700;color:var(--accent)}
+.r1 .ranktag{color:#dc2626}.r2 .ranktag{color:#ea580c}.r3 .ranktag{color:#d97706}
+.mtx td{text-align:center;font-weight:600}
+.mtx td:first-child{text-align:left;font-weight:400;color:var(--muted)}
+footer{max-width:1080px;margin:30px auto 40px;padding:0 16px;color:var(--muted);font-size:12.5px}
+footer b{color:var(--ink)}
+@media(max-width:640px){header h1{font-size:21px}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1>小红书投资宝妈 · 热点题材热度追踪</h1>
+<p>追踪 207 个小红书女性理财 / 宝妈账号关注的热点投资题材 · 每日 08:30 自动更新快照排名与长期题材时间序列</p>
+<span class="badge" id="badge-date"></span><span class="badge" id="badge-gen"></span>
+</div></header>
+<main>
+<div class="kpis" id="kpis"></div>
+
+<section>
+<h2><span class="no">一</span>最新快照排名</h2>
+<div class="sub" id="window"></div>
+<div class="card"><table id="latest-table"><thead><tr><th>排名</th><th>题材</th><th>热度</th><th>关键驱动与账号端表现</th></tr></thead><tbody></tbody></table></div>
+</section>
+
+<section>
+<h2><span class="no">二</span>长期在榜题材 · 排名走势</h2>
+<div class="sub">纵轴为当日排名（1 = 最热，8 = 第 8 位），断点 = 当日未上榜 · 鼠标悬停查看详情</div>
+<div class="card"><div id="chart" style="width:100%;height:440px"></div></div>
+</section>
+
+<section>
+<h2><span class="no">三</span>排名时间序列矩阵</h2>
+<div class="sub">行 = 快照日，列 = 长期在榜题材，值 = 当日排名（— = 未上榜）</div>
+<div class="card" style="overflow-x:auto"><table class="mtx" id="mtx"><thead></thead><tbody></tbody></table></div>
+</section>
+
+<section>
+<h2><span class="no">四</span>持续在榜统计</h2>
+<div class="sub">覆盖天数 = 该题材进入当日排名表的快照日数量</div>
+<div class="card"><table id="stat-table"><thead><tr><th>题材</th><th>在榜天数</th><th>上榜次数</th><th>平均排名</th><th>最好排名</th></tr></thead><tbody></tbody></table></div>
+</section>
+</main>
+<footer>
+<b>口径说明</b>：账号站内笔记需登录态，排名基于账号公开内容痕迹（天天基金/头条/公众号转载）+ 同期市场行情与事件交叉验证，热度为定性评估；题材名做了归一化（如「黄金/攒金豆（暴跌+深V）」→「黄金/攒金豆」）。数据明细见仓库 <code>data/rank_history.csv</code>。本内容仅为博主内容观察统计，不构成投资建议。<br>
+数据由 WorkBuddy 每日 08:30 自动检索 → 归纳 → 生成 → 推送。仓库：<a href="https://github.com/datuoniao/xhs-mama-theme-tracker">datuoniao/xhs-mama-theme-tracker</a>
+</footer>
+<script>
+const DATA = {"generatedAt": "2026-12-29 08:46", "latestDate": "2026-12-29", "latestWindow": "年末周热度快照：小红书投资宝妈账号题材热度排名（12.26 16:51 → 12.29 08:33）", "latestRows": [{"rank": 1, "theme": "黄金/攒金豆（闪崩+线下抢金背离+年终盘点三线并行）", "heat": "★★★★★ 峰值", "detail": "行情端：12.28金闪崩失守3600（盘中3586、日内-1.37%）+A股贵金属领跌两市；隔夜再挫-1.17%收3594，今晨又拉回3600上方——年底最后一周维持3600拉锯；SPDR连续流出。消费端极致背离：中新经纬实探北京菜百（非周末仍人山人海、投资金条缴费窗口排两条队、小克重金条卖断货）、杭州白马珠宝市场老板『根本忙不过来』、央视实探深圳水贝（首饰金925元/克 vs 2月高点1411、23克素圈从3.2万降到2.1万、30克手镯较年内高点省1.68万）；羊年生肖挂件销量环比+2-3成。账号端三线内容齐发：①年终账本盘点（年内-16.62%、或创2013年来最大跌幅、近4年首次年跌）；②『攒金豆的年轻人还上头吗』长报道刷屏（济南姑娘37颗金豆三年账面持平：『不后悔但也没赚到钱』『当储蓄仪式不是投资』——定投派与止损派各取所需）；③WGC 2027展望转述（区间震荡±5%；若利率更高金价或再跌10-15%；央行购金长期叙事不变：前三季675吨+6%）。金十精选文《黄金避险光环褪色、越来越像股票》（9月以来标普下跌日黄金70%+同步走低）为账号端提供反方素材"}, {"rank": 2, "theme": "地缘大事件：美国打击古巴/伊朗『最后阶段』", "heat": "★★★★☆", "detail": "美国28日突袭古巴（32枚导弹、哈瓦那港军事设施被毁）、古巴断交誓言军事回应、特朗普威胁毁灭性打击并称伊朗『已进入最后阶段』、安理会紧急会议召集在即——年末地缘烈度陡升。对账号端影响：①强化黄金/避险叙事（『大炮一响』逻辑、但金价实际反跌形成『避险失灵』讨论点）；②油价反复（WTI盘中82回落至80）但账号端依旧零参与；③人民币资产风险偏好受压，A股『不出所料日』缩量避险与地缘共振；地缘类内容在这批账号端以转述为主、无持仓行动"}, {"rank": 3, "theme": "A股年末缩量分化（CPO/光通信年末冲关）", "heat": "★★★☆", "detail": "12.28沪指-0.11%、成交1.14万亿缩量939亿、超3300股跌——年末最后4个交易日资金离场观望；结构上CPO/光通信涨停潮（长进光子/通鼎互联/永鼎股份等）、工业母机/可控核聚变/固态电池/稀土活跃；贵金属/半导体/物理AI/教育领跌。账号端口径：『年末不折腾、等元旦后』为主流；科技向账号继续围观CPO（源杰17.8亿订单效应延续）但实盘参与低；『3300股跌但创业板红』的指数失真吐槽起量"}, {"rank": 4, "theme": "年度收官盘点（分红/房价/理财账本）", "heat": "★★★☆", "detail": "年末媒体盘点潮为账号端提供年度素材：①A股年内现金分红2.51万亿、连续第5年破2万亿（红利组收官利器——『分红比存款利息多』类内容）；②FT/BIS数据：全球房价实际价格连续16个季度下跌、创有记录以来最长（房产话题回温、对『不买地产股』口径是再确认）；③银行理财11月缩水8000亿后年末『钱放哪』分层配置总结帖集中产出；④黄金账本、银行年涨10%等各赛道年终复盘并行"}, {"rank": 5, "theme": "红利/银行（收官期低调）", "heat": "★★☆", "detail": "12.28银行无突出表现、红利方阵平淡；但年内分红2.51万亿+银行年涨10%的年度复盘在收息组持续发酵；交行1452亿解禁（本周居首）为短期扰动；『跨年持有吃息』为稳定口径"}, {"rank": 6, "theme": "存钱/利率（纪要倒计时+跨年流动性）", "heat": "★★☆", "detail": "12.31凌晨美联储12月会议纪要是节前最大变量——若比点阵图更鹰将强化『外紧内松』叙事；1月加息概率约85%、鹰鸽指数明显偏鹰；今日央行2000亿逆回购护航跨年（另有4560亿到期回笼）；『存款利率还会降』跨年定调内容稳定产出"}, {"rank": 7, "theme": "美股/OpenAI传闻（对冲基金降杠杆）", "heat": "★★☆", "detail": "圣诞周美股微跌（道指50481、纳指25090），成交清淡；Plus日报传OpenAI四季度业绩不及目标、美股对冲基金大幅降杠杆、年末估值从22倍回落至17.3倍远期PE——AI泡沫派再添素材；16位华尔街策略师2027平均目标价仍有14%上行空间的对冲观点并存；账号端围观为主"}, {"rank": 8, "theme": "房地产（跌停潮+全球16连跌）", "heat": "★☆", "detail": "12.28 A股房地产股触及跌停潮（深深房A/荣盛发展/绿地等）+全球实际房价16个季度连跌创纪录——『房地产还没见底』获得中外双重印证；账号端『不碰地产』口径无分歧，讨论热度低"}], "dates": ["2026-11-25", "2026-11-26", "2026-11-27", "2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11", "2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18", "2026-12-21", "2026-12-22", "2026-12-24", "2026-12-26", "2026-12-29"], "themes": ["黄金/攒金豆", "科技/AI", "存钱/固收", "红利/银行", "地缘/油价", "政策/稳市", "A股复盘", "美联储/宏观", "可转债"], "matrix": [{"date": "2026-11-25", "theme": "黄金/攒金豆", "rank": 2}, {"date": "2026-11-25", "theme": "科技/AI", "rank": 5}, {"date": "2026-11-25", "theme": "存钱/固收", "rank": 3}, {"date": "2026-11-25", "theme": "红利/银行", "rank": 1}, {"date": "2026-11-25", "theme": "可转债", "rank": 4}, {"date": "2026-11-26", "theme": "黄金/攒金豆", "rank": 1}, {"date": "2026-11-26", "theme": "科技/AI", "rank": 6}, {"date": "2026-11-26", "theme": "存钱/固收", "rank": 3}, {"date": "2026-11-26", "theme": "红利/银行", "rank": 2}, {"date": "2026-11-26", "theme": "可转债", "rank": 4}, {"date": "2026-11-27", "theme": "黄金/攒金豆", "rank": 2}, {"date": "2026-11-27", "theme": "存钱/固收", "rank": 3}, {"date": "2026-11-27", "theme": "红利/银行", "rank": 1}, {"date": "2026-11-27", "theme": "地缘/油价", "rank": 6}, {"date": "2026-11-27", "theme": "可转债", "rank": 4}, {"date": "2026-11-30", "theme": "黄金/攒金豆", "rank": 1}, {"date": "2026-11-30", "theme": "科技/AI", "rank": 4}, {"date": "2026-11-30", "theme": "存钱/固收", "rank": 5}, {"date": "2026-11-30", "theme": "红利/银行", "rank": 3}, {"date": "2026-11-30", "theme": "地缘/油价", "rank": 7}, {"date": "2026-11-30", "theme": "政策/稳市", "rank": 2}, {"date": "2026-11-30", "theme": "可转债", "rank": 6}, {"date": "2026-12-01", "theme": "黄金/攒金豆", "rank": 1}, {"date": "2026-12-01", "theme": "科技/AI", "rank": 2}, {"date": "2026-12-01", "theme": "存钱/固收", "rank": 6}, {"date": "2026-12-01", "theme": "红利/银行", "rank": 4}, {"date": "2026-12-01", "theme": "地缘/油价", "rank": 8}, {"date": "2026-12-01", "theme": "政策/稳市", "rank": 5}, {"date": "2026-12-01", "theme": "可转债", "rank": 7}, {"date": "2026-12-02", "theme": "黄金/攒金豆", "rank": 2}, {"date": "2026-12-02", "theme": "科技/AI", "rank": 4}, {"date": "2026-12-02", "theme": "存钱/固收", "rank": 5}, {"date": "2026-12-02", "theme": "红利/银行", "rank": 6}, {"date": "2026-12-02", "theme": "地缘/油价", "rank": 8}, {"date": "2026-12-02", "theme": "政策/稳市", "rank": 7}, {"date": "2026-12-02", "theme": "A股复盘", "rank": 3}, {"date": "2026-12-03", "theme": "黄金/攒金豆", "rank": 1}, {"date": "2026-12-03", "theme": "科技/AI", "rank": 2}, {"date": "2026-12-03", "theme": "存钱/固收", "rank": 5}, {"date": "2026-12-03", "theme": "红利/银行", "rank": 4}, {"date": "2026-12-03", "theme": "地缘/油价", "rank": 6}, {"date": "2026-12-03", "theme": "政策/稳市", "rank": 8}, {"date": "2026-12-03", "theme": "可转债", "rank": 7}, {"date": "2026-12-04", "theme": "黄金/攒金豆", "rank": 1}, {"date": "2026-12-04", "theme": "科技/AI", "rank": 5}, {"date": "2026-12-04", "theme": "红利/银行", "rank": 6}, {"date": "2026-12-04", "theme": "A股复盘", "rank": 4}, {"date": "2026-12-04", "theme": "美联储/宏观", "rank": 3}, {"date": "2026-12-04", "theme": "可转债", "rank": 7}, {"date": "2026-12-08", "theme": "黄金/攒金豆", "rank": 1}, {"date": "2026-12-08", "theme": "科技/AI", "rank": 4}, {"date": "2026-12-08", "theme": "存钱/固收", "rank": 5}, {"date": "2026-12-08", "theme": "红利/银行", "rank": 3}, {"date": "2026-12-08", "theme": "地缘/油价", "rank": 8}, {"date": "2026-12-08", "theme": "政策/稳市", "rank": 2}, {"date": "2026-12-08", "theme": "美联储/宏观", "rank": 7}, {"date": "2026-12-09", "theme": "黄金/攒金豆", "rank": 1}, {"date": "2026-12-09", "theme": "科技/AI", "rank": 3}, {"date": "2026-12-09", "theme": "存钱/固收", "rank": 6}, {"date": "2026-12-09", "theme": "红利/银行", "rank": 7}, {"date": "2026-12-09", "theme": "地缘/油价", "rank": 8}, {"date": "2026-12-09", "theme": "政策/稳市", "rank": 4}, {"date": "2026-12-09", "theme": "美联储/宏观", "rank": 5}, {"date": "2026-12-10", "theme": "黄金/攒金豆", "rank": 2}, {"date": "2026-12-10", "theme": "科技/AI", "rank": 6}, {"date": "2026-12-10", "theme": "存钱/固收", "rank": 3}, {"date": "2026-12-10", "theme": "红利/银行", "rank": 7}, {"date": "2026-12-10", "theme": "A股复盘", "rank": 5}, {"date": "2026-12-10", "theme": "美联储/宏观", "rank": 8}, {"date": "2026-12-11", "theme": "黄金/攒金豆", "rank": 1}, {"date": "2026-12-11", "theme": "科技/AI", "rank": 7}, {"date": "2026-12-11", "theme": "存钱/固收", "rank": 5}, {"date": "2026-12-11", "theme": "红利/银行", "rank": 6}, {"date": "2026-12-11", "theme": "地缘/油价", "rank": 8}, {"date": "2026-12-11", "theme": "政策/稳市", "rank": 3}, {"date": "2026-12-14", "theme": "黄金/攒金豆", "rank": 1}, {"date": "2026-12-14", "theme": "科技/AI", "rank": 7}, {"date": "2026-12-14", "theme": "存钱/固收", "rank": 2}, {"date": "2026-12-14", "theme": "红利/银行", "rank": 6}, {"date": "2026-12-14", "theme": "地缘/油价", "rank": 8}, {"date": "2026-12-14", "theme": "政策/稳市", "rank": 3}, {"date": "2026-12-15", "theme": "科技/AI", "rank": 7}, {"date": "2026-12-15", "theme": "存钱/固收", "rank": 5}, {"date": "2026-12-15", "theme": "红利/银行", "rank": 6}, {"date": "2026-12-15", "theme": "地缘/油价", "rank": 8}, {"date": "2026-12-15", "theme": "政策/稳市", "rank": 2}, {"date": "2026-12-15", "theme": "A股复盘", "rank": 4}, {"date": "2026-12-15", "theme": "美联储/宏观", "rank": 1}, {"date": "2026-12-16", "theme": "黄金/攒金豆", "rank": 2}, {"date": "2026-12-16", "theme": "科技/AI", "rank": 4}, {"date": "2026-12-16", "theme": "存钱/固收", "rank": 6}, {"date": "2026-12-16", "theme": "红利/银行", "rank": 7}, {"date": "2026-12-16", "theme": "地缘/油价", "rank": 8}, {"date": "2026-12-16", "theme": "A股复盘", "rank": 5}, {"date": "2026-12-17", "theme": "黄金/攒金豆", "rank": 3}, {"date": "2026-12-17", "theme": "科技/AI", "rank": 8}, {"date": "2026-12-17", "theme": "地缘/油价", "rank": 4}, {"date": "2026-12-17", "theme": "A股复盘", "rank": 5}, {"date": "2026-12-17", "theme": "美联储/宏观", "rank": 7}, {"date": "2026-12-18", "theme": "黄金/攒金豆", "rank": 2}, {"date": "2026-12-18", "theme": "科技/AI", "rank": 3}, {"date": "2026-12-18", "theme": "存钱/固收", "rank": 7}, {"date": "2026-12-18", "theme": "地缘/油价", "rank": 5}, {"date": "2026-12-18", "theme": "A股复盘", "rank": 4}, {"date": "2026-12-18", "theme": "美联储/宏观", "rank": 8}, {"date": "2026-12-21", "theme": "黄金/攒金豆", "rank": 1}, {"date": "2026-12-21", "theme": "科技/AI", "rank": 4}, {"date": "2026-12-21", "theme": "地缘/油价", "rank": 7}, {"date": "2026-12-21", "theme": "美联储/宏观", "rank": 2}, {"date": "2026-12-22", "theme": "黄金/攒金豆", "rank": 1}, {"date": "2026-12-22", "theme": "科技/AI", "rank": 4}, {"date": "2026-12-22", "theme": "存钱/固收", "rank": 5}, {"date": "2026-12-22", "theme": "地缘/油价", "rank": 7}, {"date": "2026-12-22", "theme": "A股复盘", "rank": 2}, {"date": "2026-12-24", "theme": "黄金/攒金豆", "rank": 2}, {"date": "2026-12-24", "theme": "科技/AI", "rank": 4}, {"date": "2026-12-24", "theme": "存钱/固收", "rank": 5}, {"date": "2026-12-24", "theme": "红利/银行", "rank": 1}, {"date": "2026-12-24", "theme": "地缘/油价", "rank": 7}, {"date": "2026-12-26", "theme": "黄金/攒金豆", "rank": 2}, {"date": "2026-12-26", "theme": "科技/AI", "rank": 5}, {"date": "2026-12-26", "theme": "存钱/固收", "rank": 6}, {"date": "2026-12-26", "theme": "红利/银行", "rank": 3}, {"date": "2026-12-29", "theme": "黄金/攒金豆", "rank": 1}, {"date": "2026-12-29", "theme": "科技/AI", "rank": 7}, {"date": "2026-12-29", "theme": "存钱/固收", "rank": 6}, {"date": "2026-12-29", "theme": "红利/银行", "rank": 5}, {"date": "2026-12-29", "theme": "地缘/油价", "rank": 2}, {"date": "2026-12-29", "theme": "A股复盘", "rank": 3}], "stats": [{"theme": "黄金/攒金豆", "days": 21, "count": 21, "avg": 1.5, "best": 1}, {"theme": "科技/AI", "days": 21, "count": 33, "avg": 4.1, "best": 1}, {"theme": "存钱/固收", "days": 19, "count": 20, "avg": 4.7, "best": 2}, {"theme": "红利/银行", "days": 18, "count": 18, "avg": 4.3, "best": 1}, {"theme": "地缘/油价", "days": 17, "count": 18, "avg": 6.7, "best": 2}, {"theme": "政策/稳市", "days": 9, "count": 9, "avg": 4.0, "best": 2}, {"theme": "A股复盘", "days": 9, "count": 9, "avg": 3.9, "best": 2}, {"theme": "美联储/宏观", "days": 8, "count": 10, "avg": 4.3, "best": 1}, {"theme": "可转债", "days": 7, "count": 7, "avg": 5.6, "best": 4}], "colors": {"黄金/攒金豆": "#d4a017", "科技/AI": "#2563eb", "存钱/固收": "#16a34a", "红利/银行": "#c2410c", "地缘/油价": "#7c3aed", "政策/稳市": "#be123c", "A股复盘": "#0f766e", "美联储/宏观": "#475569", "可转债": "#0891b2"}};
+document.getElementById('badge-date').textContent = '最新快照 · ' + DATA.latestDate;
+document.getElementById('badge-gen').textContent = '页面生成于 ' + DATA.generatedAt;
+document.getElementById('window').textContent = DATA.latestWindow;
+
+const kpis = document.getElementById('kpis');
+DATA.latestRows.slice(0,4).forEach(r=>{
+  const div=document.createElement('div');div.className='kpi r'+r.rank;
+  div.innerHTML=`<div class="tag">TOP ${r.rank} · ${DATA.latestDate}</div><div class="name">${r.theme}</div><div class="heat">${r.heat}</div><div class="drv">${r.detail}</div>`;
+  kpis.appendChild(div);
+});
+const tb=document.querySelector('#latest-table tbody');
+DATA.latestRows.forEach(r=>{
+  const tr=document.createElement('tr');tr.className='r'+r.rank;
+  tr.innerHTML=`<td><span class="ranktag">${r.rank}</span></td><td><b>${r.theme}</b></td><td class="heatcell">${r.heat}</td><td>${r.detail}</td>`;
+  tb.appendChild(tr);
+});
+
+const chart=echarts.init(document.getElementById('chart'));
+const series=DATA.themes.map(t=>({
+  name:t,type:'line',connectNulls:false,symbolSize:6,
+  lineStyle:{width:2.5},itemStyle:{color:DATA.colors[t]},lineStyle:{color:DATA.colors[t],width:2.5},
+  emphasis:{focus:'series'},
+  data:DATA.dates.map(d=>{const m=DATA.matrix.find(x=>x.date===d&&x.theme===t);return m?m.rank:null;})
+}));
+chart.setOption({
+  tooltip:{trigger:'axis',valueFormatter:v=>v==null?'未上榜':'第'+v+'名'},
+  legend:{top:0,type:'scroll',textStyle:{fontSize:12}},
+  grid:{left:40,right:20,top:44,bottom:56},
+  xAxis:{type:'category',data:DATA.dates,axisLabel:{rotate:35,fontSize:11}},
+  yAxis:{type:'value',inverse:true,min:1,max:8,interval:1,
+    axisLabel:{formatter:v=>'第'+v+'名'},splitLine:{lineStyle:{color:'#eef2f7'}}},
+  series
+});
+window.addEventListener('resize',()=>chart.resize());
+
+const mtx=document.getElementById('mtx');
+const thead=mtx.querySelector('thead'),tbody=mtx.querySelector('tbody');
+thead.innerHTML='<tr><th>日期</th>'+DATA.themes.map(t=>`<th>${t}</th>`).join('')+'</tr>';
+DATA.dates.forEach(d=>{
+  let row=`<tr><td>${d}</td>`;
+  DATA.themes.forEach(t=>{const m=DATA.matrix.find(x=>x.date===d&&x.theme===t);
+    row+= m?`<td style="color:${m.rank<=3?'#dc2626':'#334155'}">${m.rank}</td>`:'<td style="color:#cbd5e1">—</td>';});
+  tbody.insertAdjacentHTML('beforeend',row+'</tr>');
+});
+
+const st=document.querySelector('#stat-table tbody');
+DATA.stats.sort((a,b)=>b.days-a.days).forEach(s=>{
+  st.insertAdjacentHTML('beforeend',`<tr><td><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${DATA.colors[s.theme]};margin-right:8px"></span><b>${s.theme}</b></td><td>${s.days}</td><td>${s.count}</td><td>${s.avg}</td><td>${s.best}</td></tr>`);
+});
+</script>
+</body>
+</html>
